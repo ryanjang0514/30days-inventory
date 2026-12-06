@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>30 Days — Inventory · Giseok Ryan Jang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bar:#2c2c2c; --bar-2:#383838; --bar-text:#fff; --bar-dim:#b3b3b3;
+    --panel:#fff; --panel-line:#e6e6e6; --text:#1e1e1e; --dim:#8a8a8a; --hover:#f2f2f2;
+    --canvas:#f5f5f5; --label:#a6a6a6; --sel:#0d99ff; --sel-soft:#e5f4ff;
+    --font:"Inter",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;font-family:var(--font);font-size:11px;color:var(--text);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  a{color:inherit;text-decoration:none}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:fixed;inset:0 0 auto 0;height:48px;background:var(--bar);color:var(--bar-text);display:flex;align-items:center;justify-content:space-between;padding:0 8px;z-index:20;user-select:none}
+  .tb-left,.tb-right{display:flex;align-items:center;gap:2px;min-width:0}
+  .tb-btn{height:32px;min-width:32px;border-radius:5px;display:grid;place-items:center;color:var(--bar-text);padding:0 6px}
+  .tb-btn:hover{background:var(--bar-2)}
+  .tb-btn.active{background:var(--sel)}
+  .tb-btn svg{width:16px;height:16px}
+  .tb-sep{width:1px;height:24px;background:#444;margin:0 6px}
+  .tb-title{position:absolute;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;font-size:13px;white-space:nowrap}
+  .tb-title .crumb{color:var(--bar-dim)}
+  .tb-title b{font-weight:500}
+  .avatar{width:24px;height:24px;border-radius:50%;background:#9747ff;display:grid;place-items:center;font-size:10px;font-weight:600;margin-right:6px}
+  .present{height:32px;padding:0 10px;border-radius:5px;display:flex;align-items:center;gap:6px;color:#fff}
+  .present:hover{background:var(--bar-2)}
+  .share{height:28px;padding:0 12px;border-radius:5px;background:var(--sel);color:#fff;font-weight:500;display:flex;align-items:center;margin-left:4px}
+  .zoom-ind{color:var(--bar-dim);padding:0 8px;font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+
+  /* ---------- panels ---------- */
+  .left,.right{position:fixed;top:48px;bottom:0;width:241px;background:var(--panel);z-index:10;display:flex;flex-direction:column}
+  .left{left:0;border-right:1px solid var(--panel-line)}
+  .right{right:0;border-left:1px solid var(--panel-line)}
+  .tabs{display:flex;gap:2px;padding:8px 8px 0;height:41px;border-bottom:1px solid var(--panel-line);flex:none}
+  .tab{padding:0 8px;height:32px;border-radius:5px;font-weight:600;color:var(--dim)}
+  .tab.on{color:var(--text)}
+  .sec{padding:8px 0;border-bottom:1px solid var(--panel-line);flex:none}
+  .sec-h{display:flex;justify-content:space-between;align-items:center;padding:0 16px;height:32px;font-weight:600}
+  .sec-h span{color:var(--dim);font-weight:400}
+  .row{display:flex;align-items:center;gap:8px;height:32px;padding:0 16px;cursor:default}
+  .row:hover{background:var(--hover)}
+  .layers{overflow-y:auto;flex:1;padding:4px 0 16px}
+  .layer{display:flex;align-items:center;gap:8px;height:32px;padding:0 16px 0 12px;border-radius:0;cursor:pointer;white-space:nowrap}
+  .layer:hover{box-shadow:inset 0 0 0 1px var(--sel)}
+  .layer.sel{background:var(--sel-soft)}
+  .layer .ico{width:16px;height:16px;flex:none;color:#666}
+  .layer .meta{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
+  .layer.child{padding-left:36px;height:28px;color:#555}
+  .page-ico{width:12px;height:12px;color:#666}
+
+  /* right panel */
+  .props{overflow-y:auto;flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px 8px}
+  .field{height:32px;border-radius:5px;background:#f5f5f5;display:flex;align-items:center;gap:8px;padding:0 8px;font-variant-numeric:tabular-nums;overflow:hidden;white-space:nowrap}
+  .field i{font-style:normal;color:var(--dim);width:10px}
+  .field.wide{grid-column:1/-1}
+  .fill-row{display:flex;align-items:center;gap:8px;padding:0 16px;height:32px}
+  .swatch{width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.1)}
+  .assets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 16px 8px}
+  .asset{aspect-ratio:1;border-radius:4px;background:#eee center/cover no-repeat;position:relative;cursor:pointer;outline:1px solid rgba(0,0,0,.06)}
+  .asset:hover{outline:2px solid var(--sel)}
+  .asset .badge{position:absolute;right:3px;bottom:3px;background:rgba(0,0,0,.65);color:#fff;border-radius:3px;padding:1px 4px;font-size:9px}
+  .cta{margin:0 16px 8px;height:32px;border-radius:5px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:500;width:calc(100% - 32px)}
+  .cta.primary{background:var(--sel);color:#fff}
+  .cta.primary:hover{background:#0a8ae6}
+  .cta.ghost{box-shadow:inset 0 0 0 1px var(--panel-line)}
+  .cta.ghost:hover{background:var(--hover)}
+  .cta svg{width:14px;height:14px}
+  .empty{padding:16px;color:var(--dim);line-height:1.5}
+  .kbd{display:inline-block;border:1px solid var(--panel-line);border-radius:3px;padding:0 4px;margin:0 1px;color:#555}
+
+  /* ---------- canvas ---------- */
+  .canvas{position:fixed;top:48px;bottom:0;left:241px;right:241px;background:var(--canvas);overflow:hidden;cursor:default;touch-action:none}
+  .canvas.panning{cursor:grabbing}
+  .canvas.space{cursor:grab}
+  .world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .frame{position:absolute;width:170px;height:170px}
+  .frame .flabel{position:absolute;left:0;bottom:100%;margin-bottom:6px;font-size:22px;color:var(--label);white-space:nowrap;font-weight:400;letter-spacing:-.01em;transform-origin:0 100%;pointer-events:auto;cursor:pointer}
+  .frame .fbody{position:absolute;inset:0;background:#fff;display:grid;place-items:center;overflow:hidden;cursor:pointer}
+  .frame .fbody img{max-width:88%;max-height:88%;display:block;object-fit:contain;box-shadow:0 1px 2px rgba(0,0,0,.08);pointer-events:none;user-select:none;-webkit-user-drag:none}
+  .frame .kind{position:absolute;left:6px;bottom:6px;height:16px;padding:0 5px;border-radius:3px;background:rgba(30,30,30,.72);color:#fff;font-size:9px;display:flex;align-items:center;gap:3px;opacity:0;transition:opacity .12s}
+  .frame:hover .kind,.frame.sel .kind{opacity:1}
+  .frame .hover-ring{position:absolute;inset:0;pointer-events:none;box-shadow:0 0 0 0 var(--sel)}
+  .frame:hover .hover-ring{box-shadow:0 0 0 calc(1px / var(--z)) var(--sel)}
+  .frame.sel .hover-ring{box-shadow:0 0 0 calc(1.5px / var(--z)) var(--sel)}
+  .frame.sel .flabel{color:var(--sel)}
+  .handle{position:absolute;width:calc(7px / var(--z));height:calc(7px / var(--z));background:#fff;border:calc(1px / var(--z)) solid var(--sel);display:none}
+  .frame.sel .handle{display:block}
+  .h-tl{left:0;top:0;transform:translate(-50%,-50%)}.h-tr{right:0;top:0;transform:translate(50%,-50%)}
+  .h-bl{left:0;bottom:0;transform:translate(-50%,50%)}.h-br{right:0;bottom:0;transform:translate(50%,50%)}
+  .dims{position:absolute;top:100%;left:50%;transform:translateX(-50%) scale(calc(1 / var(--z)));transform-origin:50% 0;margin-top:6px;background:var(--sel);color:#fff;border-radius:2px;padding:2px 4px;font-size:11px;white-space:nowrap;display:none;font-variant-numeric:tabular-nums}
+  .frame.sel .dims{display:block}
+
+  .zoom-ctl{position:absolute;right:12px;bottom:12px;display:flex;background:#fff;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.04);overflow:hidden}
+  .zoom-ctl button{width:32px;height:32px;display:grid;place-items:center;font-size:14px}
+  .zoom-ctl button:hover{background:var(--hover)}
+  .zoom-ctl .fit{width:auto;padding:0 10px;font-size:11px}
+
+  .hint{position:absolute;left:12px;bottom:12px;color:var(--dim);background:rgba(255,255,255,.85);border-radius:5px;padding:6px 8px}
+
+  /* ---------- viewer (prototype presentation) ---------- */
+  .viewer{position:fixed;inset:0;background:#1e1e1e;z-index:50;display:none;flex-direction:column;color:#fff}
+  .viewer.open{display:flex}
+  .v-top{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;background:var(--bar);flex:none}
+  .v-title{font-size:13px;display:flex;gap:10px;align-items:center}
+  .v-title .crumb{color:var(--bar-dim)}
+  .v-actions{display:flex;gap:4px;align-items:center}
+  .v-stage{flex:1;position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:24px 80px}
+  .v-stage img,.v-stage video{max-width:100%;max-height:calc(100vh - 168px);object-fit:contain;display:block;box-shadow:0 8px 40px rgba(0,0,0,.45);background:#000}
+  .v-stage img{background:#fff}
+  .v-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;color:#fff}
+  .v-nav:hover{background:rgba(255,255,255,.18)}
+  .v-nav[disabled]{opacity:.2;pointer-events:none}
+  .v-nav.prev{left:20px}.v-nav.next{right:20px}
+  .v-nav svg{width:20px;height:20px}
+  .v-bottom{height:72px;flex:none;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px}
+  .dot{width:48px;height:40px;border-radius:4px;background:#333 center/cover no-repeat;opacity:.45;outline:0 solid var(--sel);position:relative}
+  .dot.on{opacity:1;outline-width:2px}
+  .dot .badge{position:absolute;right:2px;bottom:2px;font-size:8px;background:rgba(0,0,0,.7);border-radius:2px;padding:0 3px}
+  .counter{color:var(--bar-dim);font-variant-numeric:tabular-nums;margin:0 8px}
+  .v-site{display:flex;gap:8px}.v-site:not(:empty){margin-left:16px}
+  .pill{height:36px;padding:0 16px;border-radius:18px;background:var(--sel);color:#fff;font-weight:500;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 16px rgba(13,153,255,.35)}
+  .pill:hover{background:#0a8ae6}
+  .pill svg{width:14px;height:14px}
+
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#1e1e1e;color:#fff;padding:8px 12px;border-radius:6px;opacity:0;transition:.2s;z-index:60;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%)}
+
+  @media (max-width:900px){
+    .v-stage img,.v-stage video{max-height:calc(100vh - 136px)}
+    .left{display:none}.right{display:none}.canvas{left:0;right:0}.tb-title .crumb{display:none}
+    .v-stage{padding:16px 8px}.v-nav{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== Top bar ===== -->
+<header class="topbar">
+  <div class="tb-left">
+    <button class="tb-btn" title="Main menu" aria-label="Main menu">
+      <svg viewBox="0 0 16 16" fill="currentColor"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="2.5"/><rect x="2" y="9" width="5" height="5" rx="2.5"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+    </button>
+    <div class="tb-sep"></div>
+    <button class="tb-btn active" id="toolMove" title="Move (V)" aria-label="Move tool">
+      <svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 2l10 5.2-4.4 1.1L6.5 13z"/></svg>
+    </button>
+    <button class="tb-btn" id="toolHand" title="Hand tool (H)" aria-label="Hand tool">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 8V3.5a1 1 0 012 0V7m0-4.5v-.2a1 1 0 012 0V7m0-4a1 1 0 012 0v4.5m0-2.5a1 1 0 012 0v4.5c0 3-2 5-4.5 5S5 13 4 11.5L2.6 9.2a1 1 0 011.6-1.1L5 9"/></svg>
+    </button>
+    <button class="tb-btn" title="Frame" aria-label="Frame (decorative)" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M5 1v14M11 1v14M1 5h14M1 11h14"/></svg>
+    </button>
+    <button class="tb-btn" title="Comments" aria-label="Comments (decorative)" tabindex="-1">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M8 2a6 6 0 00-5.2 9L2 14l3-.8A6 6 0 108 2z"/></svg>
+    </button>
+  </div>
+
+  <div class="tb-title"><span class="crumb">Giseok Ryan Jang /</span><b>30 Days — Inventory</b></div>
+
+  <div class="tb-right">
+    <div class="avatar" title="Giseok Ryan Jang">GR</div>
+    <button class="present" id="presentBtn" title="Present from selected (Enter)">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>
+    </button>
+    <a class="share" href="https://giseokryanjang.com/" target="_blank" rel="noopener">Portfolio</a>
+    <div class="zoom-ind" id="zoomInd">100%</div>
+  </div>
+</header>
+
+<!-- ===== Left: layers ===== -->
+<aside class="left">
+  <div class="tabs"><button class="tab on">Layers</button><button class="tab">Assets</button></div>
+  <div class="sec">
+    <div class="sec-h">Pages <span>+</span></div>
+    <div class="row" style="background:var(--hover)">
+      <svg class="page-ico" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="M3 6.5l2 2 4-5"/></svg>
+      <span style="font-weight:500">30 Days</span>
+    </div>
+  </div>
+  <div class="layers" id="layers"></div>
+</aside>
+
+<!-- ===== Canvas ===== -->
+<main class="canvas" id="canvas">
+  <div class="world" id="world"></div>
+  <div class="hint" id="hint">Scroll to pan · <span class="kbd">⌘</span>/<span class="kbd">Ctrl</span> + scroll to zoom · Click a frame to open · ↗ frames jump to the tool</div>
+  <div class="zoom-ctl">
+    <button id="zOut" aria-label="Zoom out">−</button>
+    <button class="fit" id="zFit">Fit</button>
+    <button id="zIn" aria-label="Zoom in">+</button>
+  </div>
+</main>
+
+<!-- ===== Right: design / properties ===== -->
+<aside class="right">
+  <div class="tabs"><button class="tab on">Design</button><button class="tab">Prototype</button></div>
+  <div class="props" id="props"></div>
+</aside>
+
+<!-- ===== Viewer ===== -->
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Work viewer">
+  <div class="v-top">
+    <div class="v-title"><span class="crumb">30 Days /</span><b id="vTitle">Day 1</b><span class="counter" id="vCounter"></span></div>
+    <div class="v-actions">
+      <button class="tb-btn" id="vPrevDay" title="Previous day (↑)" aria-label="Previous day"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 10l4-4 4 4"/></svg></button>
+      <button class="tb-btn" id="vNextDay" title="Next day (↓)" aria-label="Next day"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="tb-sep"></div>
+      <button class="tb-btn" id="vClose" title="Close (Esc)" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button>
+    </div>
+  </div>
+  <div class="v-stage" id="vStage">
+    <button class="v-nav prev" id="vPrev" aria-label="Previous"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12.5 4l-6 6 6 6"/></svg></button>
+    <div id="vMedia" style="display:contents"></div>
+    <button class="v-nav next" id="vNext" aria-label="Next"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.5 4l6 6-6 6"/></svg></button>
+  </div>
+  <div class="v-bottom"><div id="vDots" style="display:flex;gap:8px"></div><div class="v-site" id="vSite"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   DATA — every item lives in /media
+   type: "video" | "image"   link: external link for the day
+   ============================================================ */
+const M = "media/";
+const V = (f, w, h, d) => ({ type: "video", src: M + f + ".mp4", poster: M + f + "-poster.jpg", w, h, d });
+const I = (f, w, h) => ({ type: "image", src: M + f + ".jpg", w, h });
+
+const DAYS = [
+  { day: 1,  items: [V("day-1", 1280, 1122, 130.5)], direct: true, tool: "Type Crawl",
+    link: { url: "https://claude.ai/artifact/F7UAaX5xdrgDgpVdvmX4ue", label: "Open Type Crawl", kind: "tool" } },
+  { day: 2,  items: [V("day-2-0", 1080, 1920, 15.1), V("day-2-1", 1080, 1920, 34.1)] },
+  { day: 3,  items: [V("day-3", 1280, 1220, 54.1)], direct: true, tool: "Asphalt Event Horizon",
+    link: { url: "https://claude.ai/artifact/ABf2z3MH2RTYtDJKm99ihP", label: "Open Asphalt Event Horizon", kind: "tool" } },
+  { day: 4,  items: [I("day-4", 2000, 1322), I("day-4-1", 2000, 1500), V("day-4-2", 1080, 1920, 14.0)] },
+  { day: 5,  items: [I("day-5-1", 1453, 2000), I("day-5-2", 1500, 2000), I("day-5-3", 1500, 2000)] },
+  { day: 6,  items: [V("day-6", 1280, 1220, 51.6), I("day-6-1", 1700, 1410)], direct: true, tool: "CMYK Plotter Lines",
+    link: { url: "https://claude.ai/artifact/KhB9ZcoFM8Soyo1tZT4Pda", label: "Open CMYK Plotter Lines", kind: "tool" } },
+  { day: 7,  items: [I("day-7", 2000, 1300)] },
+  { day: 8,  items: [V("day-8", 1280, 708, 19.6)], direct: true, tool: "Gaze Blur",
+    link: { url: "https://ryanjang0514.github.io/gaze-blur/", label: "Open Gaze Blur", kind: "tool" } },
+  { day: 9,  items: [V("day-9", 1280, 862, 56.6)], direct: true, tool: "Pointillé",
+    link: { url: "https://claude.ai/artifact/YStUC4y3gctGiU1Lg2fNjP", label: "Open Pointillé", kind: "tool" } },
+  { day: 10, items: [V("day-10", 1280, 1016, 102.2)], direct: true, tool: "Branch",
+    link: { url: "https://claude.ai/artifact/3TjkBZSFStspv1gGgYwh6r", label: "Open Branch", kind: "tool" } },
+  { day: 11, items: [V("day-11", 1280, 1016, 68.5)], direct: true, tool: "Cube Carver",
+    link: { url: "https://claude.ai/artifact/AVyeqdpB1YTsfiAzjjzyB4", label: "Open Cube Carver", kind: "tool" } },
+  { day: 12, items: [I("day-12", 1158, 822)] },
+  { day: 13, items: [V("day-13", 1280, 860, 43.2)], direct: true, tool: "Two-View Type",
+    link: { url: "https://claude.ai/artifact/GRdJwVRtqgkMW5gk7fWB2f", label: "Open Two-View Type", kind: "tool" } },
+  { day: 14, items: [V("day-14", 1280, 862, 66.9)], direct: true, tool: "Ripple Tank",
+    link: { url: "https://claude.ai/artifact/93hcoMgBF7EZkwkr84Zytb", label: "Open Ripple Tank", kind: "tool" } },
+  { day: 15, items: [V("day-15", 1280, 1222, 40.3)], direct: true, tool: "Tear Wall",
+    link: { url: "https://claude.ai/artifact/2ropCGkLCY7nbi9iT7rUwb", label: "Open Tear Wall", kind: "tool" } },
+  { day: 16, items: [V("day-16", 1280, 678, 60.0)], direct: true, tool: "Bitmap Brush",
+    link: { url: "https://claude.ai/artifact/F2FJaaZZzGVs1eRiKkYxbu", label: "Open Bitmap Brush", kind: "tool" } },
+  { day: 17, items: [V("day-17", 1280, 858, 73.7)], direct: true, tool: "Wheel — Throw a Pot",
+    link: { url: "https://claude.ai/artifact/D6eMf3m6rfFwgQzpoNBeUk", label: "Open Wheel — Throw a Pot", kind: "tool" } },
+  { day: 18, items: [I("day-18", 193, 89)] },
+  { day: 19, items: [V("day-19", 1280, 720, 53.3)] },
+  { day: 20, items: [V("day-20", 1280, 858, 67.0)], direct: true, tool: "Pattern Beat",
+    link: { url: "https://claude.ai/artifact/UKdLVsYYcJomMzeX1fzZyH", label: "Open Pattern Beat", kind: "tool" } },
+  { day: 21, items: [V("day-21", 1280, 860, 75.1)], direct: true, tool: "Hand Bitmap",
+    link: { url: "https://claude.ai/artifact/XZ6syTT4a5h9iYzddcTdGt", label: "Open Hand Bitmap", kind: "tool" } },
+  { day: 22, items: [V("day-22", 1280, 860, 43.5)], direct: true, tool: "Pole Net",
+    link: { url: "https://claude.ai/artifact/HceSmXMyFpoithztyyM9pW", label: "Open Pole Net", kind: "tool" } },
+  { day: 23, items: [I("day-23", 1030, 1370)] },
+  { day: 24, items: [V("day-24", 1280, 800, 100.0)] },
+  { day: 25, items: [V("day-25", 1280, 720, 65.2)], direct: true, tool: "Corner Letters",
+    link: { url: "https://claude.ai/artifact/7KhYF6tZ9UTdbyVRTee9ko", label: "Open Corner Letters", kind: "tool" } },
+  { day: 26, items: [V("day-26", 1280, 720, 89.0)], direct: true, tool: "Draw It, Wire It",
+    link: { url: "https://claude.ai/artifact/TVVSqNmQRUjVHHEz73CjAy", label: "Open Draw It, Wire It", kind: "tool" } },
+  { day: 27, items: [I("day-27-1", 1491, 1981), I("day-27-2", 1794, 2535), I("day-27-3", 1748, 2198), I("day-27-4", 1690, 2535)] },
+  { day: 28, items: [V("day-28", 1280, 832, 34.4)], direct: true, tool: "Hold the Center",
+    link: { url: "https://claude.ai/artifact/1XBQFwAFzuuaapkEM6tB2Y", label: "Open Hold the Center", kind: "tool" } },
+  { day: 29, items: [I("day-29", 1466, 1464)], direct: true,
+    link: { url: "https://www.figma.com/design/0bssoS5tbHRntXNhAW8Ssy/MoMA-X-Anthropic-Design?node-id=0-1&t=BdVpjB2MDs5S4rsn-1", label: "Open in Figma", kind: "figma" } },
+  { day: 30, items: [I("day-30", 1452, 1460)],
+    link: { url: "https://exhibition-builder.vercel.app/gallery-interactive", label: "Visit website", kind: "site" } },
+];
+
+/* ============================================================ helpers */
+const $ = s => document.querySelector(s);
+const fmtT = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const thumbOf = it => it.type === "video" ? it.poster : it.src;
+const kindOf = d => d.direct ? (d.link.kind === "figma" ? "Figma link" : "Tool ↗") : d.items.length > 1 ? `${d.items.length} items` : d.items[0].type === "video" ? "Video" : "Image";
+const ICON = {
+  frame: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor"><path d="M5 2v12M11 2v12M2 5h12M2 11h12"/></svg>',
+  video: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="2" y="4" width="9" height="8" rx="1"/><path d="M11 7l3-2v6l-3-2"/></svg>',
+  image: '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor"><rect x="2" y="3" width="12" height="10" rx="1"/><circle cx="6" cy="6.5" r="1"/><path d="M2.5 12l4-4 3 3 2-2 2.5 2.5"/></svg>',
+  link: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M9 3h4v4M13 3L7 9M11 9.5V13H3V5h3.5"/></svg>',
+  play: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>',
+};
+
+/* ============================================================ canvas build */
+const COLS = 7, FW = 170, GX = 32, GY = 48, LABEL = 40, PAD = 120;
+const world = $("#world"), canvas = $("#canvas");
+const frames = [];
+DAYS.forEach((d, i) => {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  const x = PAD + c * (FW + GX), y = PAD + LABEL + r * (FW + GY + LABEL);
+  d.x = x; d.y = y;
+  const el = document.createElement("div");
+  el.className = "frame"; el.style.left = x + "px"; el.style.top = y + "px"; el.dataset.i = i;
+  const first = d.items[0];
+  const kindIcon = d.direct ? "↗" : first.type === "video" ? "▶" : "▢";
+  el.innerHTML = `
+    <div class="flabel">Day ${d.day}</div>
+    <div class="fbody"><img src="${thumbOf(first)}" alt="Day ${d.day}" loading="lazy" draggable="false"></div>
+    <div class="kind">${kindIcon} ${d.tool || kindOf(d)}</div>
+    <div class="hover-ring"></div>
+    <div class="handle h-tl"></div><div class="handle h-tr"></div><div class="handle h-bl"></div><div class="handle h-br"></div>
+    <div class="dims">${first.w} × ${first.h}</div>`;
+  world.appendChild(el); frames.push(el);
+});
+const WORLD_W = PAD * 2 + COLS * FW + (COLS - 1) * GX;
+const ROWS = Math.ceil(DAYS.length / COLS);
+const WORLD_H = PAD * 2 + ROWS * (FW + LABEL) + (ROWS - 1) * GY;
+
+/* ============================================================ layers panel */
+const layersEl = $("#layers");
+function buildLayers() {
+  layersEl.innerHTML = "";
+  DAYS.forEach((d, i) => {
+    const row = document.createElement("div");
+    row.className = "layer"; row.dataset.i = i;
+    row.innerHTML = `${ICON.frame}<span>Day ${d.day}</span><span class="meta">${d.tool || kindOf(d)}</span>`;
+    row.onclick = () => { select(i, true); };
+    row.ondblclick = () => openDay(i);
+    layersEl.appendChild(row);
+    if (sel === i && d.items.length > 1) {
+      d.items.forEach((it, k) => {
+        const c = document.createElement("div");
+        c.className = "layer child";
+        c.innerHTML = `${ICON[it.type]}<span>${it.src.split("/").pop()}</span>`;
+        c.onclick = () => openDay(i, k);
+        layersEl.appendChild(c);
+      });
+    }
+  });
+}
+
+/* ============================================================ properties panel */
+const propsEl = $("#props");
+function renderProps() {
+  if (sel == null) {
+    const vids = DAYS.flatMap(d => d.items).filter(x => x.type === "video");
+    const imgs = DAYS.flatMap(d => d.items).filter(x => x.type === "image");
+    const total = vids.reduce((a, b) => a + b.d, 0);
+    propsEl.innerHTML = `
+      <div class="sec"><div class="sec-h">Page</div>
+        <div class="fill-row"><div class="swatch" style="background:#F5F5F5"></div><span>F5F5F5</span><span style="margin-left:auto;color:var(--dim)">100%</span></div></div>
+      <div class="sec"><div class="sec-h">Inventory</div>
+        <div class="grid2">
+          <div class="field"><i>D</i>${DAYS.length} days</div>
+          <div class="field"><i>#</i>${vids.length + imgs.length} files</div>
+          <div class="field"><i>▶</i>${vids.length} videos</div>
+          <div class="field"><i>▢</i>${imgs.length} images</div>
+          <div class="field wide"><i>⏱</i>${fmtT(total)} of footage</div>
+        </div></div>
+      <div class="empty">Select a frame to see its properties.<br><br>
+        <span class="kbd">Click</span> open a day<br>
+        <span class="kbd">←</span><span class="kbd">→</span> select / browse<br>
+        <span class="kbd">↑</span><span class="kbd">↓</span> previous / next day in viewer<br>
+        <span class="kbd">Enter</span> present · <span class="kbd">Esc</span> close<br>
+        <span class="kbd">⇧1</span> zoom to fit · <span class="kbd">Space</span> drag to pan</div>`;
+    return;
+  }
+  const d = DAYS[sel], first = d.items[0];
+  const dur = d.items.filter(x => x.type === "video").reduce((a, b) => a + b.d, 0);
+  const assets = d.items.map((it, k) => `<div class="asset" data-k="${k}" style="background-image:url('${thumbOf(it)}')">${it.type === "video" ? `<span class="badge">▶ ${fmtT(it.d)}</span>` : ""}</div>`).join("");
+  let actions = "";
+  if (d.direct) {
+    actions = `<a class="cta primary" href="${d.link.url}" target="_blank" rel="noopener">${ICON.link}${d.link.label}</a>
+               <button class="cta ghost" id="pPreview">${first.type === "video" ? "Watch recording" : "View snapshot"}</button>`;
+  } else {
+    actions = `<button class="cta primary" id="pOpen">${ICON.play}${first.type === "video" ? "Play" : "View"}${d.items.length > 1 ? " all " + d.items.length : ""}</button>`;
+    if (d.link) actions += `<a class="cta ghost" href="${d.link.url}" target="_blank" rel="noopener">${ICON.link}${d.link.label}</a>`;
+  }
+  propsEl.innerHTML = `
+    <div class="sec"><div class="sec-h">Frame <span>Day ${d.day}</span></div>
+      <div class="grid2">
+        <div class="field"><i>X</i>${d.x}</div><div class="field"><i>Y</i>${d.y}</div>
+        <div class="field"><i>W</i>${first.w}</div><div class="field"><i>H</i>${first.h}</div>
+      </div></div>
+    ${d.tool ? `<div class="sec"><div class="sec-h">Tool</div><div class="fill-row" style="font-weight:500">${d.tool}</div></div>` : ""}
+    <div class="sec"><div class="sec-h">Content</div>
+      <div class="grid2">
+        <div class="field"><i>T</i>${kindOf(d)}</div>
+        <div class="field"><i>⏱</i>${dur ? fmtT(dur) : "—"}</div>
+      </div></div>
+    <div class="sec"><div class="sec-h">Assets <span>${d.items.length}</span></div><div class="assets">${assets}</div></div>
+    <div class="sec" style="padding-top:12px">${actions}</div>
+    ${d.link && !d.direct ? "" : ""}`;
+  propsEl.querySelectorAll(".asset").forEach(a => a.onclick = () => openDay(sel, +a.dataset.k, true));
+  const po = $("#pOpen"); if (po) po.onclick = () => openDay(sel);
+  const pp = $("#pPreview"); if (pp) pp.onclick = () => openDay(sel, 0, true);
+}
+
+/* ============================================================ selection */
+let sel = null;
+function select(i, scrollIntoView) {
+  sel = i;
+  frames.forEach((f, k) => f.classList.toggle("sel", k === i));
+  buildLayers();
+  layersEl.querySelectorAll(".layer:not(.child)").forEach(r => r.classList.toggle("sel", +r.dataset.i === i));
+  renderProps();
+  if (scrollIntoView && i != null) ensureVisible(DAYS[i]);
+}
+
+/* ============================================================ pan / zoom */
+let z = 1, tx = 0, ty = 0;
+function apply() {
+  world.style.transform = `translate(${tx}px,${ty}px) scale(${z})`;
+  world.style.setProperty("--z", z);
+  $("#zoomInd").textContent = Math.round(z * 100) + "%";
+}
+function zoomAt(nz, cx, cy) {
+  nz = Math.min(4, Math.max(0.1, nz));
+  tx = cx - (cx - tx) * (nz / z); ty = cy - (cy - ty) * (nz / z); z = nz; apply();
+}
+function fit() {
+  const r = canvas.getBoundingClientRect();
+  z = Math.min(r.width / WORLD_W, r.height / WORLD_H, 1.6);
+  tx = (r.width - WORLD_W * z) / 2; ty = (r.height - WORLD_H * z) / 2; apply();
+}
+function ensureVisible(d) {
+  const r = canvas.getBoundingClientRect();
+  const sx = d.x * z + tx, sy = (d.y - LABEL) * z + ty, s = (FW + LABEL) * z;
+  if (sx < 0 || sy < 0 || sx + FW * z > r.width || sy + s > r.height) {
+    tx = r.width / 2 - (d.x + FW / 2) * z; ty = r.height / 2 - (d.y + FW / 2) * z; apply();
+  }
+}
+canvas.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey) zoomAt(z * Math.exp(-e.deltaY * 0.01), e.clientX - r.left, e.clientY - r.top);
+  else { tx -= e.deltaX; ty -= e.deltaY; apply(); }
+}, { passive: false });
+
+let tool = "move", spaceDown = false, drag = null;
+function setTool(t) { tool = t; $("#toolMove").classList.toggle("active", t === "move"); $("#toolHand").classList.toggle("active", t === "hand"); canvas.classList.toggle("space", t === "hand"); }
+$("#toolMove").onclick = () => setTool("move");
+$("#toolHand").onclick = () => setTool("hand");
+
+canvas.addEventListener("pointerdown", e => {
+  if (e.target.closest(".zoom-ctl")) return;
+  drag = { x: e.clientX, y: e.clientY, tx, ty, moved: false, pan: tool === "hand" || spaceDown || e.button === 1, frame: e.target.closest(".frame") };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; if (!drag.frame) drag.pan = true; }
+  if (drag.moved && drag.pan) { canvas.classList.add("panning"); tx = drag.tx + dx; ty = drag.ty + dy; apply(); }
+});
+canvas.addEventListener("pointerup", e => {
+  if (!drag) return;
+  canvas.classList.remove("panning");
+  if (!drag.moved && !drag.pan) {
+    if (drag.frame) { const i = +drag.frame.dataset.i; select(i); openDay(i); }
+    else select(null);
+  } else if (drag.moved && !drag.pan && drag.frame) { /* treated as pan-less drag: ignore */ }
+  drag = null;
+});
+$("#zIn").onclick = () => { const r = canvas.getBoundingClientRect(); zoomAt(z * 1.25, r.width / 2, r.height / 2); };
+$("#zOut").onclick = () => { const r = canvas.getBoundingClientRect(); zoomAt(z / 1.25, r.width / 2, r.height / 2); };
+$("#zFit").onclick = fit;
+window.addEventListener("resize", fit);
+
+/* ============================================================ viewer */
+const viewer = $("#viewer"), vMedia = $("#vMedia");
+let vDay = 0, vIdx = 0;
+function openDay(i, k = 0, forcePreview = false) {
+  const d = DAYS[i];
+  if (d.direct && !forcePreview) { window.open(d.link.url, "_blank", "noopener"); toast(`Opening ${d.tool || "Figma"}…`); return; }
+  vDay = i; vIdx = k; viewer.classList.add("open"); renderViewer();
+}
+function closeViewer() { viewer.classList.remove("open"); vMedia.innerHTML = ""; }
+function renderViewer() {
+  const d = DAYS[vDay], it = d.items[vIdx];
+  $("#vTitle").textContent = "Day " + d.day;
+  $("#vCounter").textContent = d.items.length > 1 ? `${vIdx + 1} / ${d.items.length}` : "";
+  vMedia.innerHTML = it.type === "video"
+    ? `<video src="${it.src}" poster="${it.poster}" controls autoplay playsinline loop></video>`
+    : `<img src="${it.src}" alt="Day ${d.day} — ${vIdx + 1}">`;
+  $("#vPrev").disabled = vIdx === 0; $("#vNext").disabled = vIdx === d.items.length - 1;
+  $("#vPrev").style.display = $("#vNext").style.display = d.items.length > 1 ? "" : "none";
+  $("#vSite").innerHTML = d.link ? `<a class="pill" href="${d.link.url}" target="_blank" rel="noopener">${ICON.link}${d.link.label}</a>` : "";
+  $("#vDots").innerHTML = d.items.length > 1 ? d.items.map((x, k) =>
+    `<button class="dot ${k === vIdx ? "on" : ""}" data-k="${k}" style="background-image:url('${thumbOf(x)}')" aria-label="Item ${k + 1}">${x.type === "video" ? '<span class="badge">▶</span>' : ""}</button>`).join("") : "";
+  $("#vDots").querySelectorAll(".dot").forEach(b => b.onclick = () => { vIdx = +b.dataset.k; renderViewer(); });
+  select(vDay);
+}
+function step(n) { const d = DAYS[vDay]; const k = vIdx + n; if (k >= 0 && k < d.items.length) { vIdx = k; renderViewer(); } }
+function stepDay(n) {
+  let i = vDay;
+  i = (i + n + DAYS.length) % DAYS.length;
+  vDay = i; vIdx = 0; renderViewer();
+}
+$("#vPrev").onclick = () => step(-1); $("#vNext").onclick = () => step(1);
+$("#vPrevDay").onclick = () => stepDay(-1); $("#vNextDay").onclick = () => stepDay(1);
+$("#vClose").onclick = closeViewer;
+$("#vStage").addEventListener("click", e => { if (e.target.id === "vStage") closeViewer(); });
+$("#presentBtn").onclick = () => openDay(sel ?? 0);
+
+// swipe in viewer
+let sx0 = null;
+$("#vStage").addEventListener("touchstart", e => sx0 = e.touches[0].clientX, { passive: true });
+$("#vStage").addEventListener("touchend", e => { if (sx0 == null) return; const dx = e.changedTouches[0].clientX - sx0; if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); sx0 = null; });
+
+/* ============================================================ keyboard */
+window.addEventListener("keydown", e => {
+  if (viewer.classList.contains("open")) {
+    if (e.key === "Escape") closeViewer();
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowDown") { e.preventDefault(); stepDay(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); stepDay(-1); }
+    return;
+  }
+  if (e.code === "Space" && !spaceDown) { spaceDown = true; canvas.classList.add("space"); e.preventDefault(); }
+  else if (e.key === "Enter" && sel != null) openDay(sel);
+  else if (e.key === "Escape") select(null);
+  else if (e.key === "ArrowRight") select(sel == null ? 0 : Math.min(DAYS.length - 1, sel + 1), true);
+  else if (e.key === "ArrowLeft") select(sel == null ? 0 : Math.max(0, sel - 1), true);
+  else if (e.key === "ArrowDown") { e.preventDefault(); select(sel == null ? 0 : Math.min(DAYS.length - 1, sel + COLS), true); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); select(sel == null ? 0 : Math.max(0, sel - COLS), true); }
+  else if (e.key === "!" || (e.shiftKey && e.code === "Digit1")) fit();
+  else if (e.key === "v" || e.key === "V") setTool("move");
+  else if (e.key === "h" || e.key === "H") setTool("hand");
+  else if ((e.metaKey || e.ctrlKey) && (e.key === "=" || e.key === "+")) { e.preventDefault(); $("#zIn").click(); }
+  else if ((e.metaKey || e.ctrlKey) && e.key === "-") { e.preventDefault(); $("#zOut").click(); }
+});
+window.addEventListener("keyup", e => { if (e.code === "Space") { spaceDown = false; if (tool !== "hand") canvas.classList.remove("space"); } });
+
+function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 1600); }
+
+/* ============================================================ init */
+fit(); select(null);
+setTimeout(() => { const h = $("#hint"); h.style.transition = "opacity .6s"; h.style.opacity = 0; }, 6000);
+</script>
+</body>
+</html>
